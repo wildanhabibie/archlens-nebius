@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArchLens — Multimodal Visual Incident &amp; Architecture Triage on Nebius Token Factory</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="#0d141f" stroke="#c8ff00" stroke-width="1.8" />
+          <circle cx="15" cy="15" r="7" fill="none" stroke="#c8ff00" stroke-width="2.2" />
+          <line x1="20.5" y1="20.5" x2="26.5" y2="26.5" stroke="#76b900" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="15" cy="15" r="2.2" fill="#38bdf8" />
+        </svg>
+        <div>
+          <span class="brand-title">Arch<span class="lime-accent">Lens</span></span>
+          <span class="brand-sub">Nebius Token Factory · NVIDIA Nemotron 3.5 Super VL · Tavily</span>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span id="runtime-mode-pill" class="mode-pill mode-sandbox">SANDBOX READY</span>
+        <button id="copy-patch-btn" type="button" class="btn-outline">Copy Patch Diff</button>
+        <button id="export-md-btn" type="button" class="btn-outline">Export Report (.md)</button>
+        <button id="run-triage-btn" type="button" class="btn-lime">Run Multimodal Triage</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left Column: Multimodal Input & Runtime Config -->
+    <section class="panel input-panel">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">MULTIMODAL INPUT</span>
+          <h2>Visual Artifact + Code Context</h2>
+        </div>
+        <span class="ctx-badge">1M Context · Vision</span>
+      </div>
+
+      <div class="scenario-strip" id="scenario-strip" aria-label="Built-in incident scenarios"></div>
+
+      <div class="visual-box">
+        <div class="visual-box-head">
+          <span class="mini-label">Visual Evidence (Screenshot, Grafana Dashboard, or Architecture Diagram)</span>
+          <label class="upload-pill" for="image-file-input">Upload PNG / JPG / SVG</label>
+          <input id="image-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+        </div>
+        <div class="preview-frame">
+          <img id="artifact-preview" alt="Uploaded visual incident artifact preview" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="mini-label" for="question-input">Triage Objective</label>
+        <input id="question-input" type="text" value="Diagnose the root cause from the visual evidence and code, verify with live docs, and generate a minimal unified diff patch." />
+      </div>
+
+      <div class="field-group">
+        <label class="mini-label" for="code-input">Accompanying Code, Config, or Error Logs</label>
+        <textarea id="code-input" rows="8" spellcheck="false"></textarea>
+      </div>
+
+      <details class="config-drawer" open>
+        <summary>
+          <span>Nebius Token Factory &amp; Tavily Runtime Keys</span>
+          <span class="hint-tag">Direct API · No 3rd-party router</span>
+        </summary>
+        <div class="config-grid">
+          <div class="field-group">
+            <label class="mini-label" for="nebius-key-input">NEBIUS_API_KEY (Optional for Sandbox · Required for Live)</label>
+            <input id="nebius-key-input" type="password" placeholder="v1.CmMK... (stays in memory only)" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label class="mini-label" for="tavily-key-input">TAVILY_API_KEY (Optional — supports keyless mode)</label>
+            <input id="tavily-key-input" type="password" placeholder="tvly-... (or leave blank for keyless)" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label class="mini-label" for="vl-model-select">Stage 1 Vision-Language Model</label>
+            <select id="vl-model-select">
+              <option value="nvidia/Nemotron-3.5-Super-VL" selected>nvidia/Nemotron-3.5-Super-VL (120B A12B · Vision · 1M ctx)</option>
+              <option value="nvidia/Nemotron-3_5-Lightning">nvidia/Nemotron-3_5-Lightning (30B A3B · Ultra-Fast)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="mini-label" for="fast-model-select">Stage 3 Synthesis Model</label>
+            <select id="fast-model-select">
+              <option value="nvidia/Nemotron-3_5-Lightning" selected>nvidia/Nemotron-3_5-Lightning (Fast · $0.06/1M in)</option>
+              <option value="nvidia/Nemotron-3.5-Super-VL">nvidia/Nemotron-3.5-Super-VL (Deep · 120B A12B)</option>
+            </select>
+          </div>
+        </div>
+        <p class="config-note">
+          Calls <code>https://api.tokenfactory.nebius.com/v1/chat/completions</code> and <code>https://api.tavily.com/search</code> directly.
+          When running locally via <code>npm start</code>, server <code>.env</code> keys are used automatically.
+        </p>
+      </details>
+    </section>
+
+    <!-- Right Column: 3-Stage Triage Output -->
+    <section class="panel output-panel">
+      <div class="status-banner" id="status-banner" role="status">
+        Ready. Select an incident scenario or upload a screenshot, then click <strong>Run Multimodal Triage</strong>.
+      </div>
+
+      <!-- Telemetry KPI Strip -->
+      <div class="telemetry-strip" id="telemetry-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">SEVERITY</span>
+          <strong id="kpi-severity" class="kpi-val sev-1">SEV-1</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">MODEL (NEBIUS)</span>
+          <strong id="kpi-model" class="kpi-val">Nemotron-3.5-Super-VL</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">LATENCY</span>
+          <strong id="kpi-latency" class="kpi-val">1,420 ms</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">EST. COST</span>
+          <strong id="kpi-cost" class="kpi-val lime-accent">$0.0012</strong>
+        </div>
+      </div>
+
+      <!-- Report Header -->
+      <div class="report-hero">
+        <div class="report-tags" id="report-tags"></div>
+        <h2 id="report-title">PostgreSQL Connection Leak on Early Fraud-Check Return Holding Row Locks</h2>
+        <p id="report-root-cause" class="root-cause-text"></p>
+      </div>
+
+      <!-- Causal Dependency Graph SVG -->
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Causal Root-Cause Graph</h3>
+          <span class="mini-pill">Trigger → Root Cause → Impact → Symptom</span>
+        </div>
+        <div id="causal-graph" class="causal-graph"></div>
+      </div>
+
+      <!-- Stage 1 & Stage 2 Split -->
+      <div class="two-col">
+        <div class="subcard">
+          <div class="subcard-head">
+            <h3>Stage 1 · Visual Observations</h3>
+            <span class="mini-pill nvidia-pill">NVIDIA Nemotron 3.5 Super VL</span>
+          </div>
+          <ul id="visual-observations" class="bullet-list"></ul>
+        </div>
+
+        <div class="subcard">
+          <div class="subcard-head">
+            <h3>Stage 2 · Live Web Grounding</h3>
+            <span id="tavily-mode-pill" class="mini-pill tavily-pill">Tavily Search</span>
+          </div>
+          <div id="tavily-sources" class="source-list"></div>
+        </div>
+      </div>
+
+      <!-- Stage 3 Unified Patch Diff -->
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Stage 3 · Verified Remediation Patch (Unified Diff)</h3>
+          <span class="mini-pill lime-pill">Ready to Apply</span>
+        </div>
+        <pre id="patch-diff" class="diff-viewer"></pre>
+      </div>
+
+      <!-- Verification Steps -->
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Post-Fix Verification Checklist</h3>
+          <span class="mini-pill">Automated Guardrails</span>
+        </div>
+        <ul id="verification-list" class="check-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span><strong>ArchLens</strong> · Built by Muhammad Wildan Habibie for the Nebius AI Builder Hackathon 2026–2027 (MIT License).</span>
+    <span>Direct runtime integration: Nebius Token Factory (<code>NVIDIA Nemotron 3.5 Super VL</code>) + Tavily Search API.</span>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
